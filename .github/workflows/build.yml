@@ -1,0 +1,43 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Prepare game files (offline three.js)
+        run: |
+          mkdir www
+          cp harrow-field-v1.0.html www/index.html
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o www/three.min.js
+          sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.min.js#' www/index.html
+      - name: Create Android project
+        run: |
+          npm init -y
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
+          npx cap init "Harrow Field" com.harrowfield.game --web-dir www
+          npx cap add android
+      - name: App icon
+        run: |
+          sudo apt-get update && sudo apt-get install -y imagemagick
+          RES=android/app/src/main/res
+          for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+            IFS=: read name small big <<< "$d"
+            convert icon.png -resize ${big}x${big} $RES/mipmap-$name/ic_launcher_foreground.png
+            convert icon.png -gravity center -crop 72%x72%+0+0 +repage -resize ${small}x${small} $RES/mipmap-$name/ic_launcher.png
+            cp $RES/mipmap-$name/ic_launcher.png $RES/mipmap-$name/ic_launcher_round.png
+          done
+      - name: Build APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HarrowField-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          
