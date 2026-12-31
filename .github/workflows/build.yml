@@ -28,6 +28,19 @@ jobs:
           npm install -D @capacitor/cli@7
           npx cap init "Harrow Field" com.example.harrowfield --web-dir=www
           npx cap add android
+      - name: Set app icon
+        run: |
+          ICON="$(find . -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -not -path './node_modules/*' -not -path './android/*' -not -path './www/*' | head -n 1)"
+          test -n "$ICON" || { echo "Icon image repo mein nahi mili"; exit 1; }
+          echo "Icon: $ICON"
+          RES=android/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            size=${d#*:}
+            for name in ic_launcher ic_launcher_round; do
+              convert "$ICON" -resize ${size}x${size}^ -gravity center -extent ${size}x${size} $RES/mipmap-${d%:*}/$name.png
+            done
+          done
       - name: Build
         run: |
           cd android
@@ -37,4 +50,3 @@ jobs:
         with:
           name: harrow-field-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
