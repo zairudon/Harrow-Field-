@@ -30,6 +30,7 @@ jobs:
           npx cap add android
       - name: Set app icon
         run: |
+          command -v convert >/dev/null || { sudo apt-get update && sudo apt-get install -y imagemagick; }
           ICON="$(find . -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -not -path './node_modules/*' -not -path './android/*' -not -path './www/*' | head -n 1)"
           test -n "$ICON" || { echo "Icon image repo mein nahi mili"; exit 1; }
           echo "Icon: $ICON"
@@ -50,3 +51,4 @@ jobs:
         with:
           name: harrow-field-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          
